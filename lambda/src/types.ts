@@ -4,5 +4,8 @@ export interface CloudWatchDashboardEvent {
     widgetId?: string;
     accountId?: string;
     params?: Record<string, string>;
+    forms?: {
+      all?: Record<string, string>;
+    };
   };
 }
