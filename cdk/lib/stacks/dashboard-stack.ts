@@ -62,7 +62,7 @@ export class DashboardStack extends Stack {
       },
     });
 
-    // DynamoDB read access to all tables
+    // DynamoDB read access to all tables + GSI indexes
     const tableNames = ['GameData', 'AuthMain', 'AuthCredentials', 'AuthSigningKeys'];
     fn.addToRolePolicy(
       new iam.PolicyStatement({
@@ -72,13 +72,14 @@ export class DashboardStack extends Stack {
           'dynamodb:Query',
           'dynamodb:Scan',
         ],
-        resources: tableNames.map(
-          (t) => `arn:aws:dynamodb:${this.region}:${this.account}:table/${t}`,
-        ),
+        resources: tableNames.flatMap((t) => [
+          `arn:aws:dynamodb:${this.region}:${this.account}:table/${t}`,
+          `arn:aws:dynamodb:${this.region}:${this.account}:table/${t}/index/*`,
+        ]),
       }),
     );
 
-    // CloudWatch Dashboard
+    // Operational Overview Dashboard
     new cloudwatch.Dashboard(this, 'Dashboard', {
       dashboardName: `${prefix}-OperationalDashboard`,
       widgets: [
@@ -105,6 +106,38 @@ export class DashboardStack extends Stack {
             params: { widget: 'valkey' },
             width: 12,
             height: 8,
+          }),
+        ],
+      ],
+    });
+
+    // DynamoDB Record Lookup Dashboard
+    new cloudwatch.Dashboard(this, 'DynamoLookupDashboard', {
+      dashboardName: `${prefix}-DynamoDB-Lookup`,
+      widgets: [
+        [
+          new cloudwatch.CustomWidget({
+            functionArn: fn.functionArn,
+            title: 'DynamoDB Record Lookup',
+            params: { widget: 'dynamo-lookup' },
+            width: 24,
+            height: 12,
+          }),
+        ],
+      ],
+    });
+
+    // Valkey Key Lookup Dashboard
+    new cloudwatch.Dashboard(this, 'ValkeyLookupDashboard', {
+      dashboardName: `${prefix}-Valkey-Lookup`,
+      widgets: [
+        [
+          new cloudwatch.CustomWidget({
+            functionArn: fn.functionArn,
+            title: 'Valkey Key Lookup',
+            params: { widget: 'valkey-lookup' },
+            width: 24,
+            height: 12,
           }),
         ],
       ],
