@@ -45,10 +45,10 @@ function flattenAttributes(item: Record<string, AttributeValue>): Record<string,
 
 function tryDecodeItem(item: Record<string, AttributeValue>): unknown | undefined {
   const dataAttr = item.data;
-  if (!dataAttr?.B) return undefined;
+  if (!dataAttr?.S) return undefined;
   const ce = item.ce?.S;
   try {
-    return decodeDataField(dataAttr.B as Uint8Array, ce);
+    return decodeDataField(dataAttr.S, ce);
   } catch {
     return '<decode error>';
   }

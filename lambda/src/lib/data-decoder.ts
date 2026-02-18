@@ -2,15 +2,18 @@ import { gunzipSync } from 'zlib';
 
 /**
  * Decode a DynamoDB item's `data` field.
- * The data is stored as binary (Uint8Array), optionally gzip-compressed, containing JSON.
+ *
+ * The C# DataStore stores data as: JSON → [optional gzip] → base64 → String (S) attribute.
+ * So we reverse: base64 decode → [optional gunzip] → JSON parse.
  */
-export function decodeDataField(data: Uint8Array, contentEncoding?: string): unknown {
-  let bytes: Buffer;
+export function decodeDataField(base64Data: string, contentEncoding?: string): unknown {
+  const raw = Buffer.from(base64Data, 'base64');
 
+  let bytes: Buffer;
   if (contentEncoding === 'gzip') {
-    bytes = gunzipSync(Buffer.from(data));
+    bytes = gunzipSync(raw);
   } else {
-    bytes = Buffer.from(data);
+    bytes = raw;
   }
 
   const json = bytes.toString('utf-8');
